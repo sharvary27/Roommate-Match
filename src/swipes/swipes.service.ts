@@ -12,6 +12,7 @@ import { UsersService } from '../users/users.service';
 import { SwipeDto } from './dto/swipe.dto';
 import { Match, MatchStatus } from './match.entity';
 import { SwipeDirection } from './swipe.entity';
+import { SafetyService } from '../safety/safety.service';
 
 @Injectable()
 export class SwipesService {
@@ -19,6 +20,7 @@ export class SwipesService {
     private readonly db: DataSource,
     private readonly users: UsersService,
     private readonly quiz: QuizService,
+    private readonly safety: SafetyService, 
     @InjectRepository(Match) private readonly matches: Repository<Match>,
   ) {}
 
@@ -30,6 +32,9 @@ export class SwipesService {
     }
     const target = await this.users.findById(targetId);
     if (!target?.emailVerified) throw new NotFoundException('User not found');
+    if (await this.safety.isBlockedBetween(swiperId, targetId)) {   // ← add
+      throw new NotFoundException('User not found');
+    }
 
     // Same pair → same sorted order, whoever is swiping
     const [userA, userB] = [swiperId, targetId].sort();

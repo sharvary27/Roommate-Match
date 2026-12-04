@@ -53,6 +53,11 @@ const CANDIDATES_SQL = `
       SELECT 1 FROM swipes s
       WHERE s."swiperId" = me."userId" AND s."targetId" = o."userId"
     )
+    AND NOT EXISTS (
+      SELECT 1 FROM blocks b
+      WHERE (b."blockerId" = me."userId" AND b."blockedId" = o."userId")
+         OR (b."blockerId" = o."userId"  AND b."blockedId" = me."userId")
+    )
   ORDER BY "distanceKm"
   LIMIT 200
 `;
