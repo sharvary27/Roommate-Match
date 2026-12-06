@@ -11,6 +11,7 @@ import { FeedModule } from './feed/feed.module';
 import { SwipesModule } from './swipes/swipes.module';
 import { ChatModule } from './chat/chat.module';
 import { SafetyModule } from './safety/safety.module';
+import { ListingsModule } from './listings/listings.module';
 
 @Module({
   imports: [
@@ -33,6 +34,7 @@ import { SafetyModule } from './safety/safety.module';
     SwipesModule,
     ChatModule,
     SafetyModule,
+    ListingsModule,
   ],
   controllers: [AppController],
 })

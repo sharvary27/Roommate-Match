@@ -7,6 +7,7 @@ import { Profile } from './profiles/profile.entity';
 import { Importance, QuizAnswer } from './quiz/quiz-answer.entity';
 import { QUESTION_IDS } from './quiz/quiz-questions';
 import { User, UserType } from './users/user.entity';
+import { Listing, RoomType } from './listings/listing.entity';
 
 const COUNT = 30;
 const CAMPUS = { lat: 42.0894, lng: -75.9695 };
@@ -83,6 +84,26 @@ async function main() {
       radiusKm: rand(5, 15),
       areaLabel: pick(AREAS),
     });
+
+    if (user.type === UserType.HOST) {
+      await db.getRepository(Listing).save({
+        hostId: user.id,
+        title: pick([
+          'Sunny room in a 3BR near campus',
+          'Private room, quiet street',
+          'Big room in a shared house downtown',
+          'Furnished room, 5 min to the bus',
+        ]),
+        rent: budgetMin + rand(0, 6) * 50,
+        utilitiesIncluded: Math.random() < 0.5,
+        roomType: pick([RoomType.PRIVATE_ROOM, RoomType.PRIVATE_ROOM, RoomType.SHARED_ROOM]),
+        privateBathroom: Math.random() < 0.3,
+        furnished: Math.random() < 0.6,
+        availableFrom: moveInFrom,
+        leaseMonths: pick([6, 9, 12]),
+        description: 'Washer/dryer in unit, close to the Blue bus line.',
+      });
+    }
 
     await db.getRepository(QuizAnswer).save(
       QUESTION_IDS.map((questionId) => ({

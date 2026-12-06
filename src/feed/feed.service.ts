@@ -5,7 +5,20 @@ import { QuizService } from '../quiz/quiz.service';
 import { scoreCompatibility } from '../quiz/scoring';
 import { UsersService } from '../users/users.service';
 
-interface Candidate {
+export interface ListingSummary {
+  title: string;
+  rent: number;
+  utilitiesIncluded: boolean;
+  roomType: 'private_room' | 'shared_room' | 'entire_place';
+  privateBathroom: boolean;
+  furnished: boolean;
+  availableFrom: string;      // 'YYYY-MM-DD'
+  leaseMonths: number | null;
+  description: string;
+  photoUrls: string[];
+}
+
+export interface Candidate {
   userId: string;
   type: string;
   name: string;
@@ -20,6 +33,7 @@ interface Candidate {
   moveInFrom: string;
   moveInTo: string;
   distanceKm: number;
+  listing: ListingSummary | null;   // null for seekers, or hosts without a listing
 }
 
 const CANDIDATES_SQL = `
@@ -36,6 +50,7 @@ const CANDIDATES_SQL = `
   JOIN preferences o  ON o."userId" <> me."userId"
   JOIN users u        ON u.id = o."userId"
   JOIN profiles pr    ON pr."userId" = o."userId"
+  LEFT JOIN listings l ON l."hostId" = o."userId"
   WHERE me."userId" = $1
     AND u."emailVerified" = true
     AND u.type IS NOT NULL
@@ -59,6 +74,19 @@ const CANDIDATES_SQL = `
          OR (b."blockerId" = o."userId"  AND b."blockedId" = me."userId")
     )
   ORDER BY "distanceKm"
+  ROUND((ST_Distance(o.location, me.location) / 1000)::numeric, 1)::float AS "distanceKm",
+  CASE WHEN l."hostId" IS NULL THEN NULL ELSE json_build_object(
+      'title', l.title,
+      'rent', l.rent,
+      'utilitiesIncluded', l."utilitiesIncluded",
+      'roomType', l."roomType",
+      'privateBathroom', l."privateBathroom",
+      'furnished', l.furnished,
+      'availableFrom', l."availableFrom",
+      'leaseMonths', l."leaseMonths",
+      'description', l.description,
+      'photoUrls', l."photoUrls"
+    ) END AS listing
   LIMIT 200
 `;
 
