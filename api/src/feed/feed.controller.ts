@@ -8,7 +8,7 @@ import { AuthUser, CurrentUser } from '../auth/current-user.decorator';
 @UseGuards(JwtAuthGuard)
 export class FeedController {
     constructor(private readonly feed: FeedService) {}
-
+    
     @Get()
     getFeed(
         @CurrentUser() user: AuthUser,
