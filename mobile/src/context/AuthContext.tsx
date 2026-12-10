@@ -16,6 +16,7 @@ type AuthValue = {
   status: Status;
   login: (email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
+  verify: (email: string, code: string) => Promise<void>; 
   refreshUser: () => Promise<void>;
 };
 
@@ -50,13 +51,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     })();
   }, [refreshUser, signOutLocally]);
 
-  async function login(email: string, password: string) {
+  async function login(email: string, password: string) : Promise<void> {
     const pair = await api<TokenPair>('/auth/login', { method: 'POST', body: { email, password } });
     await tokens.save(pair);
     await refreshUser();
   }
 
-  async function logout() {
+    async function verify(email: string, code: string) : Promise<void> {
+    const pair = await api<TokenPair>('/auth/verify', { method: 'POST', body: { email, code } });
+    await tokens.save(pair);
+    await refreshUser();
+  }
+
+  async function logout() : Promise<void> {
     const refreshToken = await tokens.getRefresh();
     if (refreshToken) {
       // Tell the server to revoke this session; ignore errors (we're leaving anyway)
@@ -67,7 +74,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, status, login, logout, refreshUser }}>
+    <AuthContext.Provider value={{ user, status, login, logout, verify, refreshUser }}>
       {children}
     </AuthContext.Provider>
   );

@@ -1,9 +1,13 @@
 import { useAuth } from '@/context/AuthContext';
+import { api, ApiError } from '@/lib/api';
+import { form } from '@/styles/form';
+import { Link, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native';
 
 export default function LoginScreen() {
   const { login } = useAuth();
+  const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -11,11 +15,17 @@ export default function LoginScreen() {
 
   async function onSubmit() {
     setError('');
+    const cleanEmail = email.trim().toLowerCase();
     setBusy(true);
     try {
-      await login(email.trim(), password);
-      // No navigate() needed: status becomes 'signedIn' and the (auth) layout redirects home
+      await login(cleanEmail, password);
     } catch (e) {
+      // Right password, but email never verified → send a new code and go verify
+      if (e instanceof ApiError && e.status === 403) {
+        await api('/auth/resend', { method: 'POST', body: { email: cleanEmail } }).catch(() => {});
+        router.push({ pathname: '/verify', params: { email: cleanEmail } });
+        return;
+      }
       setError((e as Error).message);
     } finally {
       setBusy(false);
@@ -23,11 +33,11 @@ export default function LoginScreen() {
   }
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Welcome back</Text>
+    <View style={form.container}>
+      <Text style={form.title}>Welcome back</Text>
 
       <TextInput
-        style={styles.input}
+        style={form.input}
         placeholder="you@binghamton.edu"
         autoCapitalize="none"
         keyboardType="email-address"
@@ -35,27 +45,22 @@ export default function LoginScreen() {
         onChangeText={setEmail}
       />
       <TextInput
-        style={styles.input}
+        style={form.input}
         placeholder="Password"
         secureTextEntry
         value={password}
         onChangeText={setPassword}
       />
 
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      {error ? <Text style={form.error}>{error}</Text> : null}
 
-      <Pressable style={styles.button} onPress={onSubmit} disabled={busy}>
-        {busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>Log in</Text>}
+      <Pressable style={form.button} onPress={onSubmit} disabled={busy}>
+        {busy ? <ActivityIndicator color="#fff" /> : <Text style={form.buttonText}>Log in</Text>}
       </Pressable>
+
+      <Link href="/signup" style={form.link}>
+        New here? Create an account
+      </Link>
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: { flex: 1, justifyContent: 'center', padding: 24, gap: 12 },
-  title: { fontSize: 28, fontWeight: '700', marginBottom: 12 },
-  input: { borderWidth: 1, borderColor: '#ddd', borderRadius: 10, padding: 14, fontSize: 16 },
-  error: { color: '#c0392b' },
-  button: { backgroundColor: '#4f46e5', padding: 16, borderRadius: 10, alignItems: 'center' },
-  buttonText: { color: '#fff', fontWeight: '600', fontSize: 16 },
-});
